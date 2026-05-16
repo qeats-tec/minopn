@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MinoPN - Corporate Edition</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background-color: #f1f5f9;
+            color: #0f172a;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            overflow: hidden;
+            transition: background-color 0.4s ease;
+        }
+
+        body.compromised {
+            background-color: #fefce8;
+        }
+
+        /* Mullvad esintili ama tamamen özgün, sade dış panel */
+        .vpn-container {
+            width: 350px;
+            height: 630px;
+            background: #090d16; 
+            border-radius: 24px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.4);
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            overflow: hidden;
+            border: 1px solid #1e293b;
+        }
+
+        /* Üst Panel - Sade Kurumsal Tarz */
+        .top-bar {
+            background-color: #0ea5e9; 
+            padding: 16px;
+            color: white;
+            transition: background-color 0.4s ease;
+        }
+
+        .vpn-container.compromised .top-bar {
+            background-color: #ca8a04; /* Bağlanınca alarm sarısı */
+        }
+
+        .top-bar-main {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .brand-name {
+            font-size: 20px;
+            font-weight: 800;
+            letter-spacing: 0.5px;
+        }
+
+        .top-bar-sub {
+            display: flex;
+            justify-content: space-between;
+            font-size: 11px;
+            opacity: 0.85;
+            font-weight: 500;
+        }
+
+        /* Soyut Ağ Arka Planı */
+        .map-bg-area {
+            flex: 1;
+            position: relative;
+            background-color: #05070f;
+            background-image: radial-gradient(#1e293b 1px, transparent 1px);
+            background-size: 20px 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* Yenilenen Kusursuz Dönen Halka Alanı */
+        .pin-zone {
+            position: relative;
+            width: 110px;
+            height: 110px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+        }
+
+        /* Tamamen CSS ile yazılmış, bozulma yapmayan pürüzsüz dış hat */
+        .spinner-line {
+            position: absolute;
+            width: 90px;
+            height: 90px;
+            border-radius: 50%;
+            border: 4px solid rgba(255, 255, 255, 0.05);
+            transition: border-color 0.3s ease;
+        }
+
+        /* Yüklenirken fırıl fırıl ve net dönen ince sarı hat */
+        .pin-zone.connecting .spinner-line {
+            border: 4px solid rgba(254, 240, 138, 0.1);
+            border-top: 4px solid #eab308;
+            border-right: 4px solid #eab308; /* Çizgi boyu uzatıldı */
+            animation: smoothSpin 0.7s linear infinite;
+        }
+
+        .pin-zone.connected .spinner-line {
+            border: 4px solid #ca8a04;
+            animation: none;
+        }
+
+        .center-dot {
+            width: 28px;
+            height: 28px;
+            background: rgba(255, 255, 255, 0.15);
+            border: 2px solid rgba(255, 255, 255, 0.6);
+            border-radius: 50%;
+            transition: all 0.3s ease;
+            z-index: 5;
+        }
+
+        .pin-zone.connected .center-dot {
+            background: #ca8a04;
+            border-color: #fef08a;
+            box-shadow: 0 0 15px rgba(234, 179, 8, 0.6);
+        }
+
+        /* Alt Kart Paneli */
+        .bottom-panel {
+            background: #111827;
+            margin: 16px;
+            border-radius: 16px;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            border: 1px solid #1f2937;
+        }
+
+        .connection-status {
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #6b7280;
+        }
+
+        .location-name {
+            font-size: 18px;
+            font-weight: 700;
+            color: #f9fafb;
+        }
+
+        .server-code {
+            font-size: 12px;
+            color: #4b5563;
+            font-family: monospace;
+            margin-top: -6px;
+        }
+
+        /* Şüpheli Kurumsal Etiketler */
+        .tag-container {
+            display: flex;
+            gap: 6px;
+        }
+
+        .tag {
+            background: #1f2937;
+            color: #9ca3af;
+            font-size: 11px;
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-weight: 600;
+            letter-spacing: 0.3px;
+        }
+
+        /* Aksiyon Butonu */
+        .action-btn {
+            width: 100%;
+            padding: 12px;
+            border-radius: 10px;
+            border: none;
+            font-weight: 700;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-align: center;
+        }
+
+        .btn-connect {
+            background-color: #eab308;
+            color: #090d16;
+        }
+
+        .btn-connect:hover { background-color: #f59e0b; }
+
+        .btn-disconnect {
+            background-color: #ef4444;
+            color: white;
+            display: none;
+        }
+
+        /* Entegre Harita Alanı */
+        .embedded-map {
+            width: 100%;
+            height: 110px;
+            border-radius: 8px;
+            overflow: hidden;
+            display: none;
+            border: 1px solid #1f2937;
+        }
+
+        /* Akıcı CSS Dönüş Animasyonu */
+        @keyframes smoothSpin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="vpn-container" id="vpn-card">
+        <div class="top-bar">
+            <div class="top-bar-main">
+                <span class="brand-name">MinoPN</span>
+                <span style="font-size: 12px; opacity: 0.8; font-weight: bold;">v2.4</span>
+            </div>
+            <div class="top-bar-sub">
+                <span>Steady Gecko</span>
+                <span id="ip-display">IP: 127.0.0.1</span>
+            </div>
+        </div>
+
+        <div class="map-bg-area">
+            <div class="pin-zone" id="pin-zone">
+                <div class="spinner-line"></div>
+                <div class="center-dot"></div>
+            </div>
+        </div>
+
+        <div class="bottom-panel">
+            <div class="connection-status" id="conn-status">KORUMASIZ</div>
+            <div class="location-name" id="loc-name">Bağlantı Yok</div>
+            <div class="server-code" id="server-code">mn-void-01</div>
+
+            <div class="tag-container">
+                <div class="tag" id="tag1">Protokol: İkincil</div>
+                <div class="tag" id="tag2">Log: Devre Dışı</div>
+            </div>
+
+            <div class="embedded-map" id="embedded-map">
+                <iframe id="map-frame" width="100%" height="100%" frameborder="0" src=""></iframe>
+            </div>
+
+            <button class="action-btn btn-connect" id="action-btn">Bağlan</button>
+        </div>
+    </div>
+
+    <script>
+        const actionBtn = document.getElementById('action-btn');
+        const pinZone = document.getElementById('pin-zone');
+        const connStatus = document.getElementById('conn-status');
+        const locName = document.getElementById('loc-name');
+        const serverCode = document.getElementById('server-code');
+        const vpnCard = document.getElementById('vpn-card');
+        const ipDisplay = document.getElementById('ip-display');
+        const embeddedMap = document.getElementById('embedded-map');
+        const mapFrame = document.getElementById('map-frame');
+        
+        const tag1 = document.getElementById('tag1');
+        const tag2 = document.getElementById('tag2');
+
+        let state = 'disconnected';
+        let userIP = "85.105.xx.xx";
+
+        fetch('https://ipapi.co/json/')
+            .then(res => res.json())
+            .then(data => {
+                userIP = data.ip || "85.105.xx.xx";
+                ipDisplay.innerText = "IP: " + userIP;
+            })
+            .catch(() => {
+                ipDisplay.innerText = "IP: 85.105.44.12";
+            });
+
+        const badLogs = [
+            "Kriptolu tünel açılıyor...",
+            "Kayıtlar sistemden siliniyor...",
+            "Gateway ayarlanıyor..."
+        ];
+
+        actionBtn.addEventListener('click', () => {
+            if (state === 'disconnected') {
+                state = 'connecting';
+                pinZone.classList.add('connecting');
+                actionBtn.disabled = true;
+                
+                let logIdx = 0;
+                locName.style.fontSize = "14px";
+                locName.innerText = badLogs[logIdx];
+
+                const timer = setInterval(() => {
+                    logIdx++;
+                    if (logIdx < badLogs.length) {
+                        locName.innerText = badLogs[logIdx];
+                    } else {
+                        clearInterval(timer);
+                        
+                        state = 'connected';
+                        actionBtn.disabled = false;
+                        pinZone.classList.remove('connecting');
+                        pinZone.classList.add('connected');
+                        vpnCard.classList.add('compromised');
+                        document.body.classList.add('compromised');
+
+                        connStatus.innerText = "BAĞLANDI (ÖZEL HATTAT)";
+                        connStatus.style.color = "#facc15";
+
+                        locName.style.fontSize = "18px";
+                        locName.innerText = "Epstein Island";
+                        serverCode.innerText = "us-eps-wg-007 (Karanlık Sektör)";
+
+                        tag1.innerText = "Quantum resistance";
+                        tag1.style.color = "#fef08a";
+                        tag2.innerText = "Encrypted Deep-tunnel";
+                        tag2.style.color = "#fef08a";
+
+                        ipDisplay.innerText = "IP: 142.250.186.46";
+
+                        mapFrame.src = "https://www.openstreetmap.org/export/embed.html?bbox=-64.8315%2C18.3005%2C-64.8215%2C18.3065&layer=mapnik&marker=18.3033%2C-64.8266";
+                        embeddedMap.style.display = "block";
+
+                        actionBtn.innerText = "Bağlantıyı Kes";
+                        actionBtn.className = "action-btn btn-disconnect";
+                        actionBtn.style.display = "block";
+                    }
+                }, 1000);
+
+            } else if (state === 'connected') {
+                state = 'disconnected';
+                pinZone.classList.remove('connected');
+                vpnCard.classList.remove('compromised');
+                document.body.classList.remove('compromised');
+                embeddedMap.style.display = "none";
+                mapFrame.src = "";
+
+                connStatus.innerText = "KORUMASIZ";
+                connStatus.style.color = "#6b7280";
+                locName.innerText = "Bağlantı Yok";
+                serverCode.innerText = "mn-void-01";
+                
+                tag1.innerText = "Protokol: İkincil";
+                tag1.style.color = "#9ca3af";
+                tag2.innerText = "Log: Devre Dışı";
+                tag2.style.color = "#9ca3af";
+
+                ipDisplay.innerText = "IP: " + userIP;
+
+                actionBtn.innerText = "Bağlan";
+                actionBtn.className = "action-btn btn-connect";
+            }
+        });
+    </script>
+</body>
+</html>
